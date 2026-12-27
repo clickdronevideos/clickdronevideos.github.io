@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Inscrições para lives</title>
+<script>if(location.protocol==='http:'&&!/^(localhost|127\.)/.test(location.hostname))location.replace('https:'+location.href.slice(5))</script>
+<style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}body{margin:0;background:#d9eefb;color:#0c2136;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#0663a8;color:#fff;padding:20px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:28px;line-height:1.1;margin:0}h2{font-size:22px;margin:0}main{max-width:1080px;margin:auto;padding:24px 16px 60px}
+button,.b,select,input{font:inherit;min-height:46px;padding:9px 16px;border-radius:10px;border:1.5px solid #8aa0b4;background:#fff;color:#0c2136}button,.b{display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
+.on,.p{background:#0663a8;border-color:#0663a8;color:#fff;font-weight:600}
+.a{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#filtro{margin-bottom:20px}
+article,.cx{background:#fff;border-radius:18px;padding:20px;margin-bottom:18px}article{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px}
+video{width:100%;aspect-ratio:9/14;background:#06243c;border-radius:12px;display:block}
+dl{display:grid;grid-template-columns:12em minmax(0,1fr);gap:4px 16px;margin:12px 0;overflow-wrap:anywhere}dt{color:#4a6076}dd{margin:0;white-space:pre-line}
+.cx{max-width:460px;margin:30px auto}.cx input{width:100%;margin:6px 0 14px}.cx label{font-weight:600}.e{color:#b8143a;font-weight:600;margin:10px 0 0}.e:empty{display:none}:focus-visible{outline:3px solid #38a9ea;outline-offset:2px}
+@media(max-width:640px){article{grid-template-columns:minmax(0,1fr)}video{max-width:240px}dl{grid-template-columns:minmax(0,1fr);gap:0}dd{margin-bottom:8px}}
+</style></head><body>
+<header><h1>Inscrições para lives</h1><div class="a" id="topo" hidden><button id="atualizar">Atualizar</button><button id="sair">Sair</button></div></header><main>
+<form class="cx" id="login"><h2>Entrar</h2><p>Use o e-mail e a senha da equipe.</p><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required><button class="p" id="entrar">Entrar</button><p class="e" id="erro" role="alert"></p></form>
+<div id="painel" hidden><div class="a" id="filtro"></div><p class="e" id="aviso" role="alert"></p><div id="lista"></div><button id="mais" hidden>Mostrar mais</button></div></main>
+<script src="../config.js"></script><script>{
+const $=i=>document.getElementById(i),C=window.LIVES||{},base=(C.url||'').replace(/\/+$/,''),ST=['Nova','Chamar para teste','Não selecionada'];
+let tk='',rows=[],f='Todas',n=20;try{tk=sessionStorage.getItem('lives')||''}catch{}
+const guarda=t=>{tk=t;try{t?sessionStorage.setItem('lives',t):sessionStorage.removeItem('lives')}catch{}};
+const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+async function api(m,p,b,token=tk){const r=await fetch(base+p,{method:m,headers:{apikey:C.chave,...(token||/^eyJ/.test(C.chave)?{Authorization:'Bearer '+(token||C.chave)}:{}),'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined}),t=await r.text();let j=null;try{j=JSON.parse(t)}catch{}
+ if(!r.ok)throw Object.assign(Error(j?.message||j?.msg||''),{cod:+j?.statusCode||r.status,expirou:r.status===401||/jwt|exp/i.test(j?.message||'')&&r.status<500});return j}
+const rpc=(f,b={})=>api('POST','/rest/v1/rpc/'+f,b);
+function tela(d){$('login').hidden=d;$('painel').hidden=!d;$('topo').hidden=!d}
+function falha(e,onde){if(e.expirou){guarda('');tela(false);$('erro').textContent='Seu acesso expirou. Entre de novo.'}else onde.textContent=e.message==='sem_acesso'?'Este usuário não faz parte da equipe.':'Não deu certo agora. Confira a internet e tente de novo.'}
+async function carrega(){$('aviso').textContent='';tela(true);try{rows=await rpc('lives_lista')||[];n=20;desenha()}catch(e){falha(e,$('aviso'))}}
+$('login').onsubmit=async e=>{e.preventDefault();$('erro').textContent='';if(!base||!C.chave){$('erro').textContent='O armazenamento ainda não foi configurado.';return}
+ $('entrar').disabled=true;try{const j=await api('POST','/auth/v1/token?grant_type=password',{email:$('email').value.trim(),password:$('senha').value},'');guarda(j.access_token);$('senha').value='';await carrega()}
+ catch(x){$('erro').textContent=x.cod===400?'E-mail ou senha incorretos.':x.cod===429?'Muitas tentativas. Espere alguns minutos.':'Não foi possível entrar agora. Tente de novo.'}$('entrar').disabled=false};
+$('sair').onclick=()=>{api('POST','/auth/v1/logout').catch(()=>{});guarda('');rows=[];$('lista').replaceChildren();tela(false)};
+$('atualizar').onclick=carrega;$('mais').onclick=()=>{n+=20;desenha()};
+const j=v=>Array.isArray(v)&&v.length?v.join(', '):'Não informado';
+function cartao(r){const d=r.dados,z=String(d.zap||'').replace(/\D/g,''),v=el('video',{controls:true,playsInline:true,preload:'metadata'}),m=el('p',{className:'e'}),bx=el('a',{className:'b',textContent:'Baixar vídeo',hidden:true}),s=el('select',{ariaLabel:'Situação'},...ST.map(x=>el('option',{textContent:x})));s.value=r.situacao;
+ s.onchange=async()=>{m.textContent='';const nova=s.value;try{await rpc('lives_situacao',{inscricao:r.id,nova});r.situacao=nova;desenha()}catch(e){s.value=r.situacao;falha(e,m)}};
+ const x=el('button',{textContent:'Excluir'});let arm=0;x.onclick=async()=>{if(Date.now()-arm>5000){arm=Date.now();x.textContent='Confirmar exclusão';setTimeout(()=>x.textContent='Excluir',5000);return}
+  x.disabled=true;m.textContent='';try{await api('DELETE','/storage/v1/object/lives-videos',{prefixes:[r.video]});await rpc('lives_excluir',{inscricao:r.id});rows=rows.filter(q=>q!==r);desenha()}catch(e){x.disabled=false;falha(e,m)}};
+ const L=[['WhatsApp',z.replace(/^(\d\d)(\d+)(\d{4})$/,'($1) $2-$3')],['Cidade',d.cidade+', '+d.uf],['TikTok',d.tiktok||'Não informado'],['Vendas pela internet',d.vendeu],['Onde vendeu',j(d.onde)],['Lives de vendas',d.live],['Falar para a câmera',d.camera+' de 5'],['Explicar um produto',d.explicar+' de 5'],['Responder ao vivo',d.responder+' de 5'],['Celular e aplicativos',d.celular+' de 5'],['Quer vender',j(d.produtos)],['Horários',j(d.horarios)],['Relato',d.conte||'Não informado'],['Recebida em',new Date(r.criado).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})]];
+ r.v=v;r.bx=bx;return el('article',{},v,el('div',{},el('h2',{textContent:d.nome}),el('dl',{},...L.flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:String(b??'')})])),el('div',{className:'a'},s,el('a',{className:'b',href:'https://wa.me/55'+z,target:'_blank',rel:'noopener noreferrer',textContent:'Chamar no WhatsApp'}),bx,x),m))}
+function desenha(){$('filtro').replaceChildren(...['Todas',...ST].map(s=>el('button',{className:s===f?'on':'',textContent:`${s} (${s==='Todas'?rows.length:rows.filter(r=>r.situacao===s).length})`,onclick:()=>{f=s;n=20;desenha()}})));
+ const vis=rows.filter(r=>f==='Todas'||r.situacao===f),pg=vis.slice(0,n);$('mais').hidden=vis.length<=n;
+ $('lista').replaceChildren(...(pg.length?pg.map(r=>r.n||(r.n=cartao(r))):[el('p',{className:'cx',textContent:'Nenhuma inscrição aqui ainda.'})]));links(pg)}
+// Cada vídeo abre por um link temporário de 1 hora
+async function links(pg){const q=pg.filter(r=>!r.link||Date.now()-r.link>3e6);if(!q.length)return;q.forEach(r=>r.link=Date.now());
+ try{const a=await api('POST','/storage/v1/object/sign/lives-videos',{expiresIn:3600,paths:q.map(r=>r.video)});for(const r of q){const s=a.find(x=>x.path===r.video)?.signedURL;if(!s){r.link=0;continue}const u=base+'/storage/v1'+s;r.v.src=u;r.bx.href=u+'&download='+encodeURIComponent('inscricao-'+r.video);r.bx.hidden=false}}catch(e){q.forEach(r=>r.link=0);falha(e,$('aviso'))}}
+if(tk&&base)carrega();
+}</script></body></html>
