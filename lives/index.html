@@ -139,7 +139,7 @@ footer{background:#043e6b;color:#fff;font-size:15px}
 <div class="vid"><div class="tela"><p id="telaTxt" style="padding:20px">Seu vídeo aparece aqui</p><video id="cam" class="eu" muted playsinline autoplay hidden></video><video id="rev" controls playsinline hidden></video><span id="tempo" hidden>0:00</span></div>
 <div><p><strong>Em até 1 minuto:</strong></p><ul><li>Diga seu nome e sua cidade.</li><li>Pegue um objeto que esteja perto de você.</li><li>Venda esse objeto como se estivesse em uma live.</li></ul>
 <div class="acts"><button type="button" class="red" id="bCam">Abrir câmera</button><button type="button" class="red" id="bRec" hidden>Começar a gravar</button><button type="button" class="red" id="bStop" hidden>Parar gravação</button><button type="button" class="line" id="bX" hidden>Fechar câmera</button>
-<div id="reserva" hidden><label class="t" for="arq">Gravar com a câmera do aparelho, em até 1 minuto</label><input type="file" id="arq" accept="video/*" capture="user"></div></div>
+<div id="reserva" hidden><label class="t" for="arq" id="arqTxt">Gravar com a câmera do aparelho, em até 1 minuto</label><input type="file" id="arq" accept="video/*" capture="user"><p id="dicaApp" hidden style="margin-top:8px">Se a câmera não abrir, abra esta página no Safari ou no Chrome pelo menu do aplicativo.</p></div></div>
 <p id="stVideo" role="status"></p><p class="erro"></p></div></div></section>
 <div data-r="maior"><label class="ck"><input type="checkbox" id="maior"><span>Tenho 18 anos ou mais.</span></label><p class="erro"></p></div>
 <div data-r="aceite"><label class="ck"><input type="checkbox" id="aceite"><span>Autorizo a Ferroza e a Frizan a guardar e usar meus dados e meu vídeo somente neste processo seletivo. Posso pedir a exclusão quando quiser.</span></label><p class="erro"></p></div>
@@ -164,42 +164,61 @@ $('fac').innerHTML=FAC.map(([k,q])=>`<div class="rate" data-r="${k}" role="radio
 
 // Vídeo
 const MAX=60,LIM=50*1024*1024;let envio=null,ocupado=false,st=null,rec=null,blob=null,tick=0,url='';
-const show=(...ids)=>['bCam','bRec','bStop','bX'].forEach(i=>$(i).hidden=!ids.includes(i));
+const grava=!!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder),show=(...ids)=>['bCam','bRec','bStop','bX'].forEach(i=>$(i).hidden=!ids.includes(i)||i==='bCam'&&!grava);
 const say=t=>$('stVideo').textContent=t;
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function off(){st?.getTracks().forEach(t=>t.stop());st=null;$('cam').srcObject=null;$('cam').hidden=true;$('tempo').hidden=true;clearInterval(tick)}
 function drop(){if(url)URL.revokeObjectURL(url);url='';blob=null;$('rev').hidden=true;$('rev').removeAttribute('src');$('telaTxt').hidden=false}
 function keep(b){drop();envio=null;blob=b;url=URL.createObjectURL(b);$('rev').src=url;$('rev').hidden=false;$('telaTxt').hidden=true;err('video','')}
-$('bCam').onclick=async()=>{if(ocupado)return;
+// iPhone e iPad: a câmera do próprio aparelho fica sempre à mão, porque a gravação dentro da página pode falhar
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1,APP=/Instagram|FBAN|FBAV|musical_ly|Bytedance|TikTok|WhatsApp/i.test(navigator.userAgent);
+function reserva(){$('reserva').hidden=false}
+if(IOS){$('arqTxt').textContent='Ou grave com a câmera do iPhone, em até 1 minuto';reserva()}
+if(APP){$('dicaApp').hidden=false;reserva()}
+let pedido=0;
+$('bCam').onclick=async()=>{if(ocupado)return;const n=++pedido;
  say('Se aparecer um pedido, permita a câmera e o microfone.');
- try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:1280}},audio:true});
-  if(!window.MediaRecorder)throw Error('sem gravador');
-  $('rev').pause();$('rev').hidden=true;$('telaTxt').hidden=true;$('cam').srcObject=st;$('cam').hidden=false;show('bRec','bX');say('Tudo pronto. Comece quando quiser.')}
- catch(e){off();if(blob)$('rev').hidden=false;else $('telaTxt').hidden=false;$('reserva').hidden=false;say(e.name==='NotAllowedError'?'O navegador bloqueou a câmera. Permita a câmera e o microfone e tente de novo, ou grave pelo botão abaixo das instruções.':'A câmera não abriu dentro da página. Grave pelo botão abaixo das instruções.')}
+ // Sem resposta em 8 segundos: oferece a câmera do aparelho, sem cancelar o pedido
+ const demora=setTimeout(()=>{reserva();say('A câmera está demorando. Se apareceu um pedido, permita a câmera e o microfone. Se não apareceu, grave com a câmera do aparelho, no botão tracejado.')},8000);
+ try{let s;try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:1280}},audio:true})}
+  catch(e){if(e.name==='NotAllowedError'||e.name==='NotFoundError')throw e;s=await navigator.mediaDevices.getUserMedia({video:true,audio:true})}
+  clearTimeout(demora);if(n!==pedido){s.getTracks().forEach(t=>t.stop());return}
+  off();st=s;$('rev').pause();$('rev').hidden=true;$('telaTxt').hidden=true;$('cam').hidden=false;$('cam').srcObject=st;$('cam').play().catch(()=>{});show('bRec','bX');say('Tudo pronto. Comece quando quiser.')}
+ catch(e){clearTimeout(demora);if(n!==pedido)return;off();if(blob)$('rev').hidden=false;else $('telaTxt').hidden=false;reserva();say((e.name==='NotAllowedError'?'O navegador bloqueou a câmera. Permita a câmera e o microfone e tente de novo, ou grave com a câmera do aparelho, no botão tracejado.':'A câmera não abriu dentro da página. Grave com a câmera do aparelho, no botão tracejado.')+' (código: '+(e.name||'erro')+')')}
 };
 // Se o celular bloquear a tela ou trocar de aplicativo, a gravação termina e fica guardada
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&rec&&rec.state!=='inactive')rec.stop()});
 $('bRec').onclick=()=>{
- const ty=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
- const parts=[];let r;try{r=rec=new MediaRecorder(st,{mimeType:ty,videoBitsPerSecond:1200000,audioBitsPerSecond:64000});
- r.ondataavailable=e=>e.data.size&&parts.push(e.data);
- r.onstop=()=>{off();show('bCam');$('bCam').textContent='Gravar de novo';rec=null;const b=new Blob(parts,{type:(r.mimeType||ty||'video/webm').split(';')[0]});if(b.size){keep(b);say('Vídeo gravado. Assista e, se quiser, grave de novo.')}else{$('telaTxt').hidden=false;say('A gravação falhou. Tente de novo.')}};
- r.start(1000)}catch{off();show('bCam');$('reserva').hidden=false;say('Este navegador não grava dentro da página. Grave pelo botão abaixo das instruções.');return}
+ // No iPhone, o próprio sistema escolhe o formato: pedir um codec exato ou dividir a gravação em pedaços pode dar erro
+ const ty=(IOS?['video/mp4']:['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm']).find(t=>MediaRecorder.isTypeSupported?.(t));
+ const parts=[];let r,fechou=false,falha='';
+ const fecha=()=>{if(fechou)return;fechou=true;off();show('bCam');$('bCam').textContent='Gravar de novo';rec=null;const b=new Blob(parts,{type:(r.mimeType||ty||'video/mp4').split(';')[0]});if(b.size>1000){keep(b);say('Vídeo gravado. Assista e, se quiser, grave de novo.')}else{if(blob)$('rev').hidden=false;else $('telaTxt').hidden=false;reserva();say('A gravação dentro da página falhou. Grave com a câmera do aparelho, no botão tracejado. (código: '+(falha||'vazio')+')')}};
+ try{const o={videoBitsPerSecond:1200000,audioBitsPerSecond:64000};if(ty)o.mimeType=ty;
+  try{r=new MediaRecorder(st,o)}catch{r=new MediaRecorder(st)}
+  r.ondataavailable=e=>e.data?.size&&parts.push(e.data);r.onstop=fecha;
+  r.onerror=e=>{falha=e.error?.name||'gravador';setTimeout(fecha,1000)};
+  if(IOS)r.start();else r.start(1000);rec=r}
+ catch(e){off();show('bCam');rec=null;if(blob)$('rev').hidden=false;else $('telaTxt').hidden=false;reserva();say('Este navegador não grava dentro da página. Grave com a câmera do aparelho, no botão tracejado. (código: '+(e.name||'erro')+')');return}
+ const para=r.stop.bind(r);r.stop=()=>{if(r.state!=='inactive')para();setTimeout(fecha,5000)}; // se o navegador não avisar que parou
  const t0=Date.now();$('tempo').hidden=false;$('tempo').textContent='0:00';show('bStop');say('Gravando. A gravação para sozinha em 1 minuto.');
  tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('tempo').textContent=mmss(Math.min(s,MAX));if(s>=MAX&&r.state!=='inactive')r.stop()},250)};
 $('bStop').onclick=()=>rec?.state!=='inactive'&&rec?.stop();
-$('bX').onclick=()=>{off();show('bCam');if(blob)$('rev').hidden=false;else $('telaTxt').hidden=false;say('')};
+$('bX').onclick=()=>{pedido++;off();show('bCam');if(blob)$('rev').hidden=false;else $('telaTxt').hidden=false;say('')};
 $('arq').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||ocupado)return;
  if(rec)return say('Pare a gravação antes de escolher um arquivo.');
- off();show('bCam');drop();say('Conferindo a duração do vídeo…');let d=0;try{d=await dura(f)}catch{}
+ pedido++;off();show('bCam');drop();say('Conferindo a duração do vídeo…');let d=0;try{d=await dura(f)}catch{}
  if(rec||blob)return;
  if(!d)return say('Não conseguimos conferir este arquivo. Grave outro vídeo.');
  if(d>=MAX+1)return say('Este vídeo tem '+mmss(Math.floor(d))+'. O limite é 1 minuto. Grave outro mais curto.');
- if(f.size>LIM)return say('Este vídeo ficou grande demais. Grave em qualidade menor.');
+ if(f.size>LIM)return say('Este vídeo ficou pesado demais para enviar. Grave outro com até '+Math.max(10,Math.floor(d*LIM/f.size*.9/5)*5)+' segundos.');
  keep(f);say('Vídeo aceito. Assista para conferir.')};
 
-// Confere a duração do vídeo no próprio aparelho
-const dura=f=>new Promise((ok,no)=>{const v=document.createElement('video'),u=URL.createObjectURL(f);let fim=false;
+// Confere a duração: primeiro lendo o cabeçalho do arquivo (MP4 e MOV), depois abrindo o vídeo
+async function cabecalho(f){const le=async(a,n)=>new DataView(await new Response(f.slice(a,a+n)).arrayBuffer()),nome=(v,o)=>String.fromCharCode(...[0,1,2,3].map(i=>v.getUint8(o+i)));
+ const acha=async(de,ate,alvo)=>{for(let p=de,k=0;p+8<=ate&&k<500;k++){const v=await le(p,16);if(v.byteLength<8)return;let t=v.getUint32(0),c=8;if(t===1){t=v.getUint32(8)*4294967296+v.getUint32(12);c=16}else if(!t)t=ate-p;if(t<c)return;if(nome(v,4)===alvo)return[p+c,Math.min(p+t,ate)];p+=t}};
+ const m=await acha(0,f.size,'moov'),h=m&&await acha(...m,'mvhd');if(!h)return 0;const v=await le(h[0],32),um=v.getUint8(0)===1,esc=v.getUint32(um?20:12),d=um?v.getUint32(24)*4294967296+v.getUint32(28):v.getUint32(16);return esc&&d<4294967295?d/esc:0}
+const dura=async f=>{let d=0;try{d=await cabecalho(f)}catch{}return d||abre(f)};
+const abre=f=>new Promise((ok,no)=>{const v=document.createElement('video'),u=URL.createObjectURL(f);let fim=false;
  const end=(g,x)=>{if(fim)return;fim=true;clearTimeout(t);v.removeAttribute('src');v.load();URL.revokeObjectURL(u);g(x)},t=setTimeout(()=>end(no),20000),ver=()=>{if(Number.isFinite(v.duration)&&v.duration>0)end(ok,v.duration)};
  v.muted=true;v.playsInline=true;v.preload='metadata';v.onerror=()=>end(no);v.ondurationchange=ver;v.onloadedmetadata=()=>{ver();if(!fim)v.currentTime=1e7};v.src=u;v.load()});
 // Validação
@@ -250,6 +269,6 @@ $('fm').onsubmit=async e=>{e.preventDefault();if(ocupado)return;$('stEnvio').tex
  catch(x){if(x.fatal)envio=null;$('stEnvio').textContent=x.pt||(x.cod===413?'O vídeo ficou grande demais. Grave em qualidade menor.':'O envio não terminou. Suas respostas e seu vídeo continuam aqui. Confira a internet e toque em "Enviar inscrição" de novo.')}
  sono?.release?.().catch(()=>{});ocupado=false;$('enviar').disabled=false;$('bCam').disabled=false;$('prog').hidden=true};
 addEventListener('beforeunload',e=>{if(ocupado||rec)e.preventDefault()});
-if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$('bCam').hidden=true;$('reserva').hidden=false}
+if(!grava){$('bCam').hidden=true;$('arqTxt').textContent='Grave com a câmera do aparelho, em até 1 minuto';reserva()}
 }</script>
 </body></html>
