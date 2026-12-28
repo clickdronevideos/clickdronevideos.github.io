@@ -3,13 +3,14 @@
 <title>Apresentadores de live</title>
 <meta name="description" content="Inscreva-se para apresentar lives de vendas no TikTok. Uma parceria Ferroza e Frizan.">
 <meta property="og:title" content="Apresente lives de vendas no TikTok"><meta property="og:description" content="Inscreva-se e grave um vídeo curto. Uma parceria Ferroza e Frizan.">
+<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap">
 <script>if(location.protocol==='http:'&&!/^(localhost|127\.)/.test(location.hostname))location.replace('https:'+location.href.slice(5))</script>
 <style>
 :root{--bg:#fff;--ink:#0c2136;--soft:#4a6076;--line:#8aa0b4;--field:#fff;--sky:#d9eefb;--blue:#0663a8;--link:#0663a8;--red:#e0264b;--err:#b8143a}
-@supports(color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#fff,#071a2b);--ink:light-dark(#0c2136,#eaf4fc);--soft:light-dark(#4a6076,#a9c0d4);--line:light-dark(#8aa0b4,#55708a);--field:light-dark(#fff,#0d263c);--sky:light-dark(#d9eefb,#0e3350);--blue:#0663a8;--link:light-dark(#0663a8,#7cc6f5);--red:#e0264b;--err:light-dark(#b8143a,#ff8fa5)}}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--sep:#cfdce7}
+@media(prefers-color-scheme:dark){:root{--bg:#071a2b;--ink:#eaf4fc;--soft:#a9c0d4;--line:#55708a;--field:#0d263c;--sky:#0e3350;--link:#7cc6f5;--err:#ff8fa5;--sep:#24425c}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -36,7 +37,7 @@ button:disabled{opacity:.55;cursor:default}
 #inscricao{background:var(--sky)}
 form{max-width:760px;margin:28px auto 0;background:var(--bg);border-radius:20px;padding:clamp(20px,4vw,44px)}
 .head{max-width:760px;margin:auto}.head p{margin-top:10px}
-section.g{padding-bottom:34px;margin-bottom:34px;border-bottom:1px solid light-dark(#cfdce7,#24425c)}
+section.g{padding-bottom:34px;margin-bottom:34px;border-bottom:1px solid var(--sep)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
 .f{margin-top:20px;border:0;padding:0}fieldset.f{margin-inline:0}
 label.t,legend{font-weight:600;padding:0;display:block;margin-bottom:7px}
