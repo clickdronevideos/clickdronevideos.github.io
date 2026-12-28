@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
+<!-- Google tag: o mesmo contêiner das outras páginas do site -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-THK3QZDP"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date())</script>
 <title>Apresentadores de live</title>
 <meta name="description" content="Inscreva-se para apresentar lives de vendas no TikTok. Uma parceria Ferroza e Frizan.">
 <meta property="og:title" content="Apresente lives de vendas no TikTok"><meta property="og:description" content="Inscreva-se e grave um vídeo curto. Uma parceria Ferroza e Frizan.">
@@ -150,7 +153,7 @@ footer{background:#043e6b;color:#fff;font-size:15px}
 <div id="ok" hidden tabindex="-1"><h2>Inscrição recebida</h2><p>Seu cadastro e seu vídeo já chegaram para a equipe. Se o seu perfil for escolhido, a gente chama você no WhatsApp informado.</p></div>
 </div></main></div>
 
-<footer class="band" style="padding-block:28px"><div class="in">Ferroza Trading em parceria com Frizan. Esta página não é do TikTok nem tem vínculo com ele.</div></footer>
+<footer class="band" style="padding-block:28px"><div class="in">Ferroza Trading em parceria com Frizan. Esta página não é do TikTok nem tem vínculo com ele. Usamos ferramentas do Google para medir visitas e inscrições.</div></footer>
 
 <script src="config.js"></script>
 <script>{
@@ -239,6 +242,9 @@ function check(){const e={};
  document.querySelectorAll('[data-r]').forEach(b=>err(b.dataset.r,e[b.dataset.r]||''));return Object.keys(e)}
 $('fm').addEventListener('input',e=>{$('stEnvio').textContent='';const b=e.target.closest('[data-r]');if(b&&b.dataset.r!=='video')err(b.dataset.r,'')});
 
+// Avisa o Google que uma inscrição completa chegou, sem mandar nenhum dado da pessoa. Um erro aqui nunca atrapalha a inscrição
+function mede(){try{gtag('event','generate_lead',{formulario:'lives'});const c=window.LIVES?.conversao;if(c)gtag('event','conversion',{send_to:c})}catch{}}
+
 // Envio direto para o armazenamento privado (Supabase)
 const C=window.LIVES||{},pronto=/^https:\/\//.test(C.url||'')&&!!C.chave,base=(C.url||'').replace(/\/+$/,''),cab={apikey:C.chave,...(/^eyJ/.test(C.chave)?{Authorization:'Bearer '+C.chave}:{})},esp=ms=>new Promise(r=>setTimeout(r,ms));
 $('fechada').hidden=pronto;
@@ -267,6 +273,7 @@ $('fm').onsubmit=async e=>{e.preventDefault();if(ocupado)return;$('stEnvio').tex
   if(!envio||envio.corpo!==corpo||Date.now()-envio.em>9e6)envio={nome:await insiste(()=>inicia(d,tipo)),corpo,em:Date.now()};
   // Uma cópia com o tipo certo, porque alguns celulares mandam o vídeo sem tipo
   await insiste(()=>manda(envio.nome,blob.slice(0,blob.size,mime),mime));
+  mede();
   envio=null;$('fm').reset();drop();say('');$('bCam').textContent='Abrir câmera';$('fm').hidden=true;$('ok').hidden=false;$('ok').focus({preventScroll:true});$('ok').scrollIntoView({block:'center'})}
  catch(x){if(x.fatal)envio=null;$('stEnvio').textContent=x.pt||(x.cod===413?'O vídeo ficou grande demais. Grave em qualidade menor.':'O envio não terminou. Suas respostas e seu vídeo continuam aqui. Confira a internet e toque em "Enviar inscrição" de novo.')}
  sono?.release?.().catch(()=>{});ocupado=false;$('enviar').disabled=false;$('bCam').disabled=false;$('prog').hidden=true};
