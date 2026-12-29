@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
+<!-- Google tag: o mesmo contêiner das outras páginas do site -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-THK3QZDP"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date())</script>
 <title>Apresentadores de live</title>
 <meta name="description" content="Inscreva-se para apresentar lives de vendas no TikTok. Uma parceria Ferroza e Frizan.">
 <meta property="og:title" content="Apresente lives de vendas no TikTok"><meta property="og:description" content="Inscreva-se e grave um vídeo curto. Uma parceria Ferroza e Frizan.">
@@ -120,7 +123,7 @@ footer{background:#043e6b;color:#fff;font-size:15px}
 <li><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="5" width="30" height="38" rx="5"/><path d="M17 16h14M17 24h14M17 32h8"/></svg><h3>Você se inscreve</h3><p>Conta sua experiência com vendas e seus horários.</p></li>
 <li><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="12" width="28" height="24" rx="5"/><path d="M32 21l12-7v20l-12-7"/></svg><h3>Grava um vídeo</h3><p>Na própria página, em até 1 minuto. Não precisa editar.</p></li>
 <li><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="20" height="40" rx="5"/><path d="M21 18l8 5-8 5zM6 16v16M42 16v16"/></svg><h3>Faz uma live de teste</h3><p>A equipe assiste aos vídeos e chama os perfis escolhidos.</p></li></ol>
-<p class="pay"><strong>Pagamento:</strong> a combinar com a equipe.</p>
+<p class="pay"><strong>Local:</strong> as lives são feitas na Mooca, em São Paulo.<br><strong>Pagamento:</strong> a combinar com a equipe.</p>
 </div></div>
 
 <div class="band" id="inscricao"><div class="head"><h2>Faça sua inscrição</h2><p>Leva uns 5 minutos. Só é opcional o que está marcado como opcional.</p></div>
@@ -150,7 +153,7 @@ footer{background:#043e6b;color:#fff;font-size:15px}
 <div id="ok" hidden tabindex="-1"><h2>Inscrição recebida</h2><p>Seu cadastro e seu vídeo já chegaram para a equipe. Se o seu perfil for escolhido, a gente chama você no WhatsApp informado.</p></div>
 </div></main></div>
 
-<footer class="band" style="padding-block:28px"><div class="in">Ferroza Trading em parceria com Frizan. Esta página não é do TikTok nem tem vínculo com ele.</div></footer>
+<footer class="band" style="padding-block:28px"><div class="in">Ferroza Trading em parceria com Frizan. Esta página não é do TikTok nem tem vínculo com ele. Usamos ferramentas do Google para medir visitas e inscrições.</div></footer>
 
 <script src="config.js"></script>
 <script>{
@@ -239,6 +242,9 @@ function check(){const e={};
  document.querySelectorAll('[data-r]').forEach(b=>err(b.dataset.r,e[b.dataset.r]||''));return Object.keys(e)}
 $('fm').addEventListener('input',e=>{$('stEnvio').textContent='';const b=e.target.closest('[data-r]');if(b&&b.dataset.r!=='video')err(b.dataset.r,'')});
 
+// Avisa o Google que uma inscrição completa chegou, sem mandar nenhum dado da pessoa. Um erro aqui nunca atrapalha a inscrição
+function mede(){try{gtag('event','generate_lead',{formulario:'lives'});const c=window.LIVES?.conversao;if(c)gtag('event','conversion',{send_to:c})}catch{}}
+
 // Envio direto para o armazenamento privado (Supabase)
 const C=window.LIVES||{},pronto=/^https:\/\//.test(C.url||'')&&!!C.chave,base=(C.url||'').replace(/\/+$/,''),cab={apikey:C.chave,...(/^eyJ/.test(C.chave)?{Authorization:'Bearer '+C.chave}:{})},esp=ms=>new Promise(r=>setTimeout(r,ms));
 $('fechada').hidden=pronto;
@@ -267,6 +273,7 @@ $('fm').onsubmit=async e=>{e.preventDefault();if(ocupado)return;$('stEnvio').tex
   if(!envio||envio.corpo!==corpo||Date.now()-envio.em>9e6)envio={nome:await insiste(()=>inicia(d,tipo)),corpo,em:Date.now()};
   // Uma cópia com o tipo certo, porque alguns celulares mandam o vídeo sem tipo
   await insiste(()=>manda(envio.nome,blob.slice(0,blob.size,mime),mime));
+  mede();
   envio=null;$('fm').reset();drop();say('');$('bCam').textContent='Abrir câmera';$('fm').hidden=true;$('ok').hidden=false;$('ok').focus({preventScroll:true});$('ok').scrollIntoView({block:'center'})}
  catch(x){if(x.fatal)envio=null;$('stEnvio').textContent=x.pt||(x.cod===413?'O vídeo ficou grande demais. Grave em qualidade menor.':'O envio não terminou. Suas respostas e seu vídeo continuam aqui. Confira a internet e toque em "Enviar inscrição" de novo.')}
  sono?.release?.().catch(()=>{});ocupado=false;$('enviar').disabled=false;$('bCam').disabled=false;$('prog').hidden=true};
