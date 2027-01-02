@@ -70,7 +70,7 @@ textarea{min-height:96px;resize:vertical;display:block}
 #arq{display:block;width:100%;font:inherit;font-size:16px;border:2px dashed var(--line);border-radius:12px;padding:12px}#arq::file-selector-button{font:600 17px/1.2 Figtree,system-ui,sans-serif;min-height:48px;padding:10px 18px;margin-right:12px;border:0;border-radius:10px;background:var(--red);color:#fff}
 #prog{margin-top:18px}#prog div{height:14px;border-radius:7px;background:var(--sky);overflow:hidden}#prog i{display:block;height:100%;width:0;background:var(--blue)}#prog p{margin-top:8px}
 .mel{position:absolute;left:-9999px}
-#stVideo{margin-top:14px;font-size:16px}
+#stVideo{margin-top:14px;font-size:16px}#stCep{margin-top:7px;font-size:15px}#stCep:empty{display:none}
 #enviar{width:100%;margin-top:26px;min-height:56px;font-size:19px}
 #ok{max-width:760px;margin:28px auto 0;background:var(--bg);border-radius:20px;padding:clamp(24px,5vw,52px)}#ok p{margin:10px 0 18px}#ok .erro{margin:10px 0 0}.env{padding-left:0;list-style:none;margin:26px 0}.env li{border-top:1px solid var(--line);padding:24px 0}
 footer{background:#043e6b;color:#fff;font-size:15px}
@@ -133,6 +133,8 @@ footer{background:#043e6b;color:#fff;font-size:15px}
 <div class="two">
 <div class="f" data-r="zap"><label class="t" for="zap">WhatsApp com DDD</label><input id="zap" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20"><p class="erro"></p></div>
 <div class="f" data-r="tiktok"><label class="t" for="tiktok">Perfil no TikTok <small>(opcional)</small></label><input id="tiktok" placeholder="@seuperfil" autocapitalize="none" maxlength="60"></div>
+<div class="f" data-r="cep"><label class="t" for="cep">CEP</label><input id="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"><p class="erro"></p><p id="stCep" role="status"></p></div>
+<div class="f" data-r="bairro"><label class="t" for="bairro">Bairro</label><input id="bairro" autocomplete="address-level3" maxlength="80"><p class="erro"></p></div>
 <div class="f" data-r="cidade"><label class="t" for="cidade">Cidade</label><input id="cidade" autocomplete="address-level2" maxlength="80"><p class="erro"></p></div>
 <div class="f" data-r="uf"><label class="t" for="uf">Estado</label><select id="uf"><option value="">Escolha</option></select><p class="erro"></p></div></div>
 </section>
@@ -231,9 +233,23 @@ const box=k=>document.querySelector(`[data-r="${k}"]`);
 function err(k,m){const b=box(k);if(!b)return;b.classList.toggle('bad',!!m);const p=b.querySelector('.erro');if(p)p.textContent=m}
 const pick=k=>[...document.querySelectorAll(`input[name="${k}"]:checked`)].map(e=>e.value),val=i=>$(i).value.trim();
 const digits=s=>{let d=s.replace(/\D/g,'');if(d.length>11&&d.startsWith('55'))d=d.slice(2);return d.replace(/^0/,'')};
+// CEP: põe o traço e busca bairro, cidade e estado no ViaCEP. Tudo continua editável, e sem resposta a pessoa preenche à mão
+const numCep=()=>$('cep').value.replace(/\D/g,'').slice(0,8),LOCAL=['bairro','cidade','uf'],auto={};let buscado='';
+function poe(r){for(const k of LOCAL){const v=(r[k]||'').trim();
+ // Sem valor novo, apaga só o que veio de um CEP anterior e mantém o que a pessoa escreveu
+ if(v){$(k).value=v;err(k,'')}else if(auto[k]&&$(k).value===auto[k])$(k).value='';auto[k]=v&&$(k).value}}
+async function busca(c){const diz=t=>$('stCep').textContent=t,vale=()=>c===buscado&&!ocupado,x=new AbortController,t=setTimeout(()=>x.abort(),8000);diz('Buscando o endereço…');
+ try{const r=await fetch('https://viacep.com.br/ws/'+c+'/json/',{signal:x.signal,referrerPolicy:'no-referrer'});if(!r.ok)throw Error();const j=await r.json();if(!vale())return;
+  if(j.erro){poe({});return diz('Não encontramos este CEP. Confira os números ou preencha bairro, cidade e estado à mão.')}
+  poe({bairro:j.bairro,cidade:j.localidade,uf:j.uf});diz(j.bairro?'':'Este CEP não informa o bairro. Escreva o seu.')}
+ catch{if(vale()){poe({});diz('Não deu para buscar o CEP agora. Preencha bairro, cidade e estado à mão.')}}finally{clearTimeout(t)}}
+$('cep').addEventListener('input',()=>{const i=$('cep'),antes=i.value.slice(0,i.selectionStart).replace(/\D/g,'').length,c=numCep(),m=c.length>5?c.slice(0,5)+'-'+c.slice(5):c;
+ if(i.value!==m){i.value=m;const p=Math.min(antes>5?antes+1:antes,m.length);i.setSelectionRange(p,p)}
+ if(c===buscado)return;buscado=c.length===8?c:'';$('stCep').textContent='';if(buscado)busca(c)});
 function check(){const e={};
  if(val('nome').length<3)e.nome='Escreva seu nome completo.';
  if(!/^\d{10,11}$/.test(digits(val('zap'))))e.zap='Escreva o DDD e o número, como 11 91234-5678.';
+ if(!/^\d{8}$/.test(numCep()))e.cep='Escreva os 8 números do CEP.';if(!val('bairro'))e.bairro='Escreva seu bairro.';
  if(!val('cidade'))e.cidade='Escreva sua cidade.';if(!val('uf'))e.uf='Escolha seu estado.';
  for(const g in Q)for(const[k,,t,,ob]of Q[g])if(ob&&!pick(k).length)e[k]=t==='radio'?'Escolha uma opção.':'Escolha pelo menos uma opção.';
  for(const[k]of FAC)if(!pick(k).length)e[k]='Escolha uma nota.';
@@ -242,8 +258,8 @@ function check(){const e={};
  document.querySelectorAll('[data-r]').forEach(b=>err(b.dataset.r,e[b.dataset.r]||''));return Object.keys(e)}
 $('fm').addEventListener('input',e=>{$('stEnvio').textContent='';const b=e.target.closest('[data-r]');if(b&&b.dataset.r!=='video')err(b.dataset.r,'')});
 
-// Avisa o Google que uma inscrição completa chegou, sem mandar nenhum dado da pessoa. Um erro aqui nunca atrapalha a inscrição
-function mede(){try{gtag('event','generate_lead',{formulario:'lives'});const c=window.LIVES?.conversao;if(c)gtag('event','conversion',{send_to:c})}catch{}}
+// Avisa o Google que uma inscrição completa chegou, só com bairro, cidade e estado. Nunca mande CEP, nome ou telefone. Um erro aqui nunca atrapalha a inscrição
+function mede(d){try{gtag('event','generate_lead',{formulario:'lives',bairro:d.bairro,cidade:d.cidade,uf:d.uf});const c=window.LIVES?.conversao;if(c)gtag('event','conversion',{send_to:c})}catch{}}
 
 // Envio direto para o armazenamento privado (Supabase)
 const C=window.LIVES||{},pronto=/^https:\/\//.test(C.url||'')&&!!C.chave,base=(C.url||'').replace(/\/+$/,''),cab={apikey:C.chave,...(/^eyJ/.test(C.chave)?{Authorization:'Bearer '+C.chave}:{})},esp=ms=>new Promise(r=>setTimeout(r,ms));
@@ -263,7 +279,7 @@ function anda(p){$('barra').style.width=p+'%';$('progTxt').textContent='Enviando
 $('fm').onsubmit=async e=>{e.preventDefault();if(ocupado)return;$('stEnvio').textContent='';if(!pronto){$('stEnvio').textContent='As inscrições ainda não abriram. Nada foi enviado.';return}
  const bad=check();if(bad.length){const b=[...document.querySelectorAll('[data-r]')].find(x=>bad.includes(x.dataset.r));b.scrollIntoView({block:'center'});b.querySelector('input:not([type=file]),select,button')?.focus({preventScroll:true});$('stEnvio').textContent=bad.length===1?'Falta 1 item. Veja o aviso no formulário.':`Faltam ${bad.length} itens. Veja os avisos no formulário.`;return}
  ocupado=true;$('enviar').disabled=true;$('bCam').disabled=true;off();show('bCam');if(blob)$('rev').hidden=false;$('rev').pause();$('prog').hidden=false;anda(0);
- const d={nome:val('nome'),zap:digits(val('zap')),tiktok:val('tiktok'),cidade:val('cidade'),uf:val('uf'),conte:val('conte'),maior:true,aceite:true};
+ const d={nome:val('nome'),zap:digits(val('zap')),tiktok:val('tiktok'),cep:numCep(),bairro:val('bairro'),cidade:val('cidade'),uf:val('uf'),conte:val('conte'),maior:true,aceite:true};
  for(const g in Q)for(const[k,,t]of Q[g])d[k]=t==='radio'?pick(k)[0]:pick(k);
  for(const[k]of FAC)d[k]=+pick(k)[0];
  if(val('site2')){ocupado=false;return}
@@ -273,7 +289,7 @@ $('fm').onsubmit=async e=>{e.preventDefault();if(ocupado)return;$('stEnvio').tex
   if(!envio||envio.corpo!==corpo||Date.now()-envio.em>9e6)envio={nome:await insiste(()=>inicia(d,tipo)),corpo,em:Date.now()};
   // Uma cópia com o tipo certo, porque alguns celulares mandam o vídeo sem tipo
   await insiste(()=>manda(envio.nome,blob.slice(0,blob.size,mime),mime));
-  mede();
+  mede(d);
   envio=null;$('fm').reset();drop();say('');$('bCam').textContent='Abrir câmera';$('fm').hidden=true;$('ok').hidden=false;$('ok').focus({preventScroll:true});$('ok').scrollIntoView({block:'center'})}
  catch(x){if(x.fatal)envio=null;$('stEnvio').textContent=x.pt||(x.cod===413?'O vídeo ficou grande demais. Grave em qualidade menor.':'O envio não terminou. Suas respostas e seu vídeo continuam aqui. Confira a internet e toque em "Enviar inscrição" de novo.')}
  sono?.release?.().catch(()=>{});ocupado=false;$('enviar').disabled=false;$('bCam').disabled=false;$('prog').hidden=true};
